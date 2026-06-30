@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Air Draw — Premium Creative Canvas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after {
+    margin: 0; padding: 0; box-sizing: border-box;
+  }
+
+  body {
+    background: #000;
+    font-family: 'Outfit', sans-serif;
+    overflow: hidden;
+    color: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ── Canvas & Video Layers ── */
+  #vid {
+    position: fixed; inset: 0;
+    width: 100vw; height: 100vh;
+    object-fit: cover;
+    transform: scaleX(-1);
+    z-index: 1;
+    opacity: 1.0;
+    filter: brightness(1.1) contrast(1.05);
+  }
+  #drawCanvas, #handCanvas {
+    position: fixed; inset: 0;
+    width: 100vw; height: 100vh;
+    pointer-events: none;
+  }
+  #drawCanvas { z-index: 2; }
+  #handCanvas { z-index: 3; }
+
+  /* ── Header / Branding ── */
+  #header {
+    position: fixed;
+    top: 32px; left: 32px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
+  }
+  #header .logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px; height: 36px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    backdrop-filter: blur(16px);
+  }
+  #header .logo svg {
+    width: 18px; height: 18px;
+    stroke: #00ffc8;
+    filter: drop-shadow(0 0 6px rgba(0, 255, 200, 0.5));
+  }
+  #header .title-wrap {
+    display: flex;
+    flex-direction: column;
+  }
+  #header h1 {
+    font-size: 16px; font-weight: 600;
+    letter-spacing: 0.02em;
+    color: rgba(255,255,255,0.95);
+  }
+  #header span {
+    font-size: 11px; font-weight: 400;
+    color: rgba(255,255,255,0.4);
+  }
+
+  /* ── Premium Control Bar ── */
+  #bar {
+    position: fixed;
+    bottom: 36px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 16px;
+    background: rgba(10, 10, 10, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 24px;
+    backdrop-filter: blur(32px) saturate(180%);
+    -webkit-backdrop-filter: blur(32px) saturate(180%);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+  }
+
+  /* Color Swatches */
+  .color-swatches {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .swatch {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .swatch:hover {
+    transform: scale(1.2);
+  }
+  .swatch.active {
+    border-color: #fff;
+    transform: scale(1.1);
+  }
+  
+  /* Custom Color Wrapper */
+  .custom-color-wrapper {
+    position: relative;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: transform 0.2s;
+  }
+  .custom-color-wrapper:hover {
+    transform: scale(1.2);
+  }
+  .custom-color-wrapper input[type="color"] {
+    position: absolute;
+    top: -5px; left: -5px;
+    width: 32px; height: 32px;
+    border: none; background: none;
+    cursor: pointer;
+  }
+
+  /* Separator */
+  .sep {
+    width: 1px; height: 24px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  /* Slider Group */
+  .slider-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .slider-group svg {
+    width: 14px; height: 14px;
+    color: rgba(255, 255, 255, 0.4);
+  }
+  #brushSize {
+    -webkit-appearance: none;
+    width: 70px; height: 3px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  #brushSize::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  #brushSize::-webkit-slider-thumb:hover {
+    transform: scale(1.3);
+  }
+
+  /* Button Actions */
+  .action-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.4);
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .action-btn:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.95);
+  }
+  .action-btn svg {
+    width: 15px; height: 15px;
+  }
+
+  /* Status Badge */
+  #statusBadge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    height: 28px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    pointer-events: none;
+  }
+  #statusBadge .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #333;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  #statusBadge span {
+    font-size: 11px; font-weight: 500;
+    color: rgba(255, 255, 255, 0.5);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    min-width: 65px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div id="header">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+      <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+      <path d="M2 2l7.5 7.5"/>
+      <path d="M14 11a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
+    </svg>
+  </div>
+  <div class="title-wrap">
+    <h1>Air Draw</h1>
+    <span>Interactive AI Canvas</span>
+  </div>
+</div>
+
+<!-- Canvas Layers -->
+<video id="vid" autoplay playsinline muted></video>
+<canvas id="drawCanvas"></canvas>
+<canvas id="handCanvas"></canvas>
+
+<!-- Interactive Control Bar -->
+<div id="bar">
+  <!-- Presets -->
+  <div class="color-swatches">
+    <div class="swatch active" style="background: #00ffc8;" data-color="#00ffc8"></div>
+    <div class="swatch" style="background: #ff0055;" data-color="#ff0055"></div>
+    <div class="swatch" style="background: #a020f0;" data-color="#a020f0"></div>
+    <div class="swatch" style="background: #ffd700;" data-color="#ffd700"></div>
+    <div class="swatch" style="background: #ffffff;" data-color="#ffffff"></div>
+    <div class="custom-color-wrapper" title="Custom Color">
+      <input type="color" id="colorPicker" value="#00ffc8">
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- Size Slider -->
+  <div class="slider-group">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/>
+      <circle cx="12" cy="12" r="1"/>
+    </svg>
+    <input type="range" id="brushSize" min="2" max="40" value="8">
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- Actions -->
+  <button class="action-btn" id="clearBtn" title="Clear Canvas">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="3 6 5 6 21 6"></polyline>
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+      <line x1="10" y1="11" x2="10" y2="17"></line>
+      <line x1="14" y1="11" x2="14" y2="17"></line>
+    </svg>
+  </button>
+
+  <div class="sep"></div>
+
+  <!-- Live Status -->
+  <div id="statusBadge">
+    <div class="dot" id="statusDot"></div>
+    <span id="statusTxt">Booting</span>
+  </div>
+</div>
+
+<!-- MediaPipe Dependencies -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+
+<script>
+/* ─── DOM References ─── */
+const vid        = document.getElementById('vid');
+const dC         = document.getElementById('drawCanvas');
+const dX         = dC.getContext('2d');
+const hC         = document.getElementById('handCanvas');
+const hX         = hC.getContext('2d');
+const led        = document.getElementById('statusDot');
+const statusTxt  = document.getElementById('statusTxt');
+const colorPick  = document.getElementById('colorPicker');
+const brushSlide = document.getElementById('brushSize');
+const clearBtn   = document.getElementById('clearBtn');
+const swatches   = document.querySelectorAll('.swatch');
+
+/* ─── Global State Variables ─── */
+let W = 0, H = 0;
+let strokes   = [];
+let curStroke = null;
+let activeColor = '#00ffc8';
+let offsetX   = 0;
+let offsetY   = 0;
+
+// EMA pointer smoothing
+let smX = -1, smY = -1;
+
+// Dragging/Pinching Canvas state
+let isDragging  = false;
+let dragStartX  = 0, dragStartY = 0;
+let baseOffsetX = 0, baseOffsetY = 0;
+let selectedStroke = null;
+let selectedStrokeOrigPts = [];
+
+/* ─── Status Mapping ─── */
+const STATUS = {
+  boot:    { txt: 'Starting',   color: '#555' },
+  idle:    { txt: 'Show hand',  color: '#3498db' },
+  draw:    { txt: 'Drawing',    color: '#00ffc8' },
+  erase:   { txt: 'Erasing',    color: '#ff0055' },
+  move:    { txt: 'Dragging',   color: '#ff8c00' },
+  pause:   { txt: 'Paused',     color: '#7f8c8d' },
+  nocam:   { txt: 'No Camera',  color: '#e74c3c' }
+};
+
+function setStatus(key) {
+  const s = STATUS[key] || STATUS.idle;
+  statusTxt.textContent = s.txt;
+  led.style.background  = s.color;
+  led.style.boxShadow   = `0 0 10px ${s.color}`;
+}
+setStatus('boot');
+
+/* ─── Color Swatches Interaction ─── */
+swatches.forEach(swatch => {
+  swatch.addEventListener('click', () => {
+    swatches.forEach(s => s.classList.remove('active'));
+    swatch.classList.add('active');
+    activeColor = swatch.getAttribute('data-color');
+    colorPick.value = activeColor;
+  });
+});
+
+colorPick.addEventListener('input', (e) => {
+  swatches.forEach(s => s.classList.remove('active'));
+  activeColor = e.target.value;
+});
+
+clearBtn.addEventListener('click', () => {
+  strokes = [];
+  curStroke = null;
+  offsetX = offsetY = 0;
+  dX.clearRect(0, 0, W, H);
+});
+
+/* ─── Canvas Resizing ─── */
+const resize = () => {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  dC.width  = W; dC.height  = H;
+  hC.width  = W; hC.height  = H;
+  redrawAll();
+};
+
+/* ─── Canvas Redrawing ─── */
+function redrawAll() {
+  dX.clearRect(0, 0, W, H);
+  dX.save();
+  dX.translate(offsetX, offsetY);
+  for (const s of strokes) {
+    if (!s.pts || s.pts.length < 2) continue;
+    dX.beginPath();
+    dX.lineCap  = 'round';
+    dX.lineJoin = 'round';
+    dX.lineWidth = s.size;
+    if (s.erase) {
+      dX.globalCompositeOperation = 'destination-out';
+      dX.strokeStyle = 'rgba(0,0,0,1)';
+      dX.shadowBlur  = 0;
+    } else {
+      dX.globalCompositeOperation = 'source-over';
+      dX.strokeStyle = s.color;
+      dX.shadowColor = s.color;
+      dX.shadowBlur  = 16;
+    }
+    dX.moveTo(s.pts[0].x, s.pts[0].y);
+    for (let i = 1; i < s.pts.length; i++) {
+      dX.lineTo(s.pts[i].x, s.pts[i].y);
+    }
+    dX.stroke();
+  }
+  dX.restore();
+  dX.globalCompositeOperation = 'source-over';
+  dX.shadowBlur = 0;
+}
+
+/* ─── Distance helper ─── */
+function getDistance(p1, p2) {
+  if (!p1 || !p2) return 999;
+  const dx = p1.x - p2.x;
+  const dy = p1.y - p2.y;
+  return Math.sqrt(dx*dx + dy*dy);
+}
+
+/* ─── Check finger extension in 2D (completely rotation, tilt, and scale invariant) ─── */
+function isFingerStraight(lm, tip, pip, mcp) {
+  const d_tip_wrist = Math.hypot(lm[tip].x - lm[0].x, lm[tip].y - lm[0].y);
+  const d_pip_wrist = Math.hypot(lm[pip].x - lm[0].x, lm[pip].y - lm[0].y);
+  
+  const v1x = lm[pip].x - lm[mcp].x;
+  const v1y = lm[pip].y - lm[mcp].y;
+  const v2x = lm[tip].x - lm[pip].x;
+  const v2y = lm[tip].y - lm[pip].y;
+  const dot = v1x * v2x + v1y * v2y;
+  const len1 = Math.hypot(v1x, v1y);
+  const len2 = Math.hypot(v2x, v2y);
+  const cos = dot / (len1 * len2 || 1);
+  
+  return d_tip_wrist > d_pip_wrist * 0.95 && cos > 0.15;
+}
+
+/* ─── MediaPipe results callback ─── */
+function onResults(res) {
+  try {
+    hX.clearRect(0, 0, W, H);
+
+    if (!res.multiHandLandmarks || !res.multiHandLandmarks.length) {
+      curStroke = null;
+      isDragging = false;
+      selectedStroke = null;
+      selectedStrokeOrigPts = [];
+      smX = smY = -1;
+      setStatus('idle');
+      return;
+    }
+
+    const lm = res.multiHandLandmarks[0];
+    if (!lm || lm.length < 21) return;
+
+    const fx = x => (1 - x) * W;
+    const fy = y => y * H;
+
+    // 2D perspective and rotation invariant finger tracking
+    const indexUp  = isFingerStraight(lm, 8, 6, 5);
+    const middleUp = isFingerStraight(lm, 12, 10, 9);
+    const ringUp   = isFingerStraight(lm, 16, 14, 13);
+    const pinkyUp  = isFingerStraight(lm, 20, 18, 17);
+
+    const tipX  = fx(lm[8].x),  tipY  = fy(lm[8].y);
+    const midX  = fx(lm[12].x), midY  = fy(lm[12].y);
+    const thumbX = fx(lm[4].x), thumbY = fy(lm[4].y);
+
+    // EMA smoothing
+    if (smX < 0) { smX = tipX; smY = tipY; }
+    else { smX = smX * 0.55 + tipX * 0.45; smY = smY * 0.55 + tipY * 0.45; }
+
+    // Exactly 2 fingers extended: index and middle
+    const twoFingersUp = indexUp && middleUp && !ringUp && !pinkyUp;
+
+    // Normalized 2D distance pinch check (Thumb to Index, Thumb to Middle, or Index to Middle)
+    const distThumbIndex = getDistance(lm[4], lm[8]);
+    const distThumbMiddle = getDistance(lm[4], lm[12]);
+    const distIndexMiddle = getDistance(lm[8], lm[12]);
+    
+    // Pinch / Drag can ONLY happen when exactly 2 fingers are up
+    const isPinching = twoFingersUp && (distIndexMiddle < 0.065 || distThumbIndex < 0.08 || distThumbMiddle < 0.08);
+
+    const allDown = !indexUp && !middleUp && !ringUp && !pinkyUp;
+    const allUp   = indexUp && middleUp && ringUp && pinkyUp && !isPinching;
+
+    /* ─── PINCH TO DRAG / MOVE CANVAS ─── */
+    if (isPinching) {
+      curStroke = null;
+      const dragPointX = smX;
+      const dragPointY = smY;
+
+      if (!isDragging) {
+        isDragging = true;
+        dragStartX = dragPointX;
+        dragStartY = dragPointY;
+        
+        const worldPinchX = dragPointX - offsetX;
+        const worldPinchY = dragPointY - offsetY;
+
+        let minDistance = Infinity;
+        let closestStroke = null;
+
+        for (const s of strokes) {
+          if (!s.pts || !s.pts.length) continue;
+          for (const pt of s.pts) {
+            const d = Math.hypot(pt.x - worldPinchX, pt.y - worldPinchY);
+            if (d < minDistance) {
+              minDistance = d;
+              closestStroke = s;
+            }
+          }
+        }
+
+        if (minDistance < 160 && closestStroke) {
+          selectedStroke = closestStroke;
+          selectedStrokeOrigPts = selectedStroke.pts.map(p => ({ ...p }));
+        } else {
+          selectedStroke = null;
+          baseOffsetX = offsetX;
+          baseOffsetY = offsetY;
+        }
+      } else {
+        const dx = dragPointX - dragStartX;
+        const dy = dragPointY - dragStartY;
+
+        if (selectedStroke) {
+          selectedStroke.pts = selectedStrokeOrigPts.map(p => ({
+            x: p.x + dx,
+            y: p.y + dy
+          }));
+        } else {
+          offsetX = baseOffsetX + dx;
+          offsetY = baseOffsetY + dy;
+        }
+        redrawAll();
+      }
+      setStatus('move');
+      
+      hX.beginPath();
+      hX.arc(dragPointX, dragPointY, 16, 0, Math.PI*2);
+      hX.strokeStyle = selectedStroke ? '#00ffc8' : '#ff8c00';
+      hX.lineWidth = 2.5;
+      hX.shadowColor = selectedStroke ? '#00ffc8' : '#ff8c00';
+      hX.shadowBlur = 12;
+      hX.stroke();
+      hX.shadowBlur = 0;
+      return;
+    }
+
+    isDragging = false;
+    selectedStroke = null;
+    selectedStrokeOrigPts = [];
+
+    /* ─── CLOSED FIST → PAUSE ─── */
+    if (allDown) {
+      curStroke = null;
+      setStatus('pause');
+      hX.beginPath();
+      hX.arc(smX, smY, 14, 0, Math.PI*2);
+      hX.fillStyle = 'rgba(255, 255, 255, 0.1)';
+      hX.fill();
+      hX.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+      hX.lineWidth = 1.5;
+      hX.stroke();
+      return;
+    }
+
+    /* ─── OPEN PALM → ERASE ─── */
+    if (allUp) {
+      if (!curStroke || !curStroke.erase) {
+        curStroke = { pts: [], color: '#000', size: 80, erase: true };
+        strokes.push(curStroke);
+      }
+      curStroke.pts.push({ x: smX - offsetX, y: smY - offsetY });
+      redrawAll();
+      setStatus('erase');
+
+      hX.beginPath();
+      hX.arc(smX, smY, 36, 0, Math.PI*2);
+      hX.fillStyle = 'rgba(255, 0, 85, 0.1)';
+      hX.fill();
+      hX.strokeStyle = '#ff0055';
+      hX.lineWidth = 2;
+      hX.shadowColor = '#ff0055';
+      hX.shadowBlur = 10;
+      hX.stroke();
+      hX.shadowBlur = 0;
+      return;
+    }
+
+    /* ─── INDEX FINGER UP → DRAW ─── */
+    if (indexUp) {
+      const size = parseInt(brushSlide.value);
+      if (!curStroke || curStroke.erase || curStroke.color !== activeColor || curStroke.size !== size) {
+        curStroke = { pts: [], color: activeColor, size, erase: false };
+        strokes.push(curStroke);
+      }
+      curStroke.pts.push({ x: smX - offsetX, y: smY - offsetY });
+      redrawAll();
+      setStatus('draw');
+
+      hX.beginPath();
+      hX.arc(smX, smY, size/2 + 2, 0, Math.PI*2);
+      hX.fillStyle = activeColor;
+      hX.shadowColor = activeColor;
+      hX.shadowBlur = 16;
+      hX.fill();
+      hX.shadowBlur = 0;
+      return;
+    }
+
+    /* ─── OTHER GESTURE / IDLE ─── */
+    curStroke = null;
+    setStatus('idle');
+    hX.beginPath();
+    hX.arc(smX, smY, 4, 0, Math.PI*2);
+    hX.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    hX.fill();
+  } catch(err) {
+    console.error("onResults error:", err);
+  }
+}
+
+/* ─── Initialize MediaPipe Hands ─── */
+const hands = new Hands({
+  locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`
+});
+hands.setOptions({
+  maxNumHands: 1,
+  modelComplexity: 1, // High accuracy landmark tracker
+  minDetectionConfidence: 0.5,
+  minTrackingConfidence: 0.5
+});
+hands.onResults(onResults);
+
+/* ─── Camera Handler ─── */
+async function startCamera() {
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({
+      // 640x480 is significantly faster to process, eliminating WASM processing bottlenecks
+      video: { width: 640, height: 480, facingMode: 'user' }
+    });
+    vid.srcObject = s;
+    vid.play().catch(() => {});
+    setStatus('idle');
+    
+    // Capped 30FPS processing loop to prevent lag and CPU overload
+    const processFrame = async () => {
+      if (vid.readyState >= 2) {
+        try {
+          await hands.send({ image: vid });
+        } catch(err) {
+          console.error("MediaPipe hands.send error caught:", err);
+        }
+      }
+      // Schedule the next frame in 33ms (~30 FPS)
+      setTimeout(processFrame, 1000 / 30);
+    };
+    processFrame();
+  } catch(e) {
+    console.error(e);
+    setStatus('nocam');
+  }
+}
+
+// Set up resizing window listener and run initial resize
+window.addEventListener('resize', resize);
+resize();
+
+// Fire up camera
+startCamera();
+</script>
+</body>
+</html>
