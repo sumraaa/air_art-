@@ -416,6 +416,32 @@ function getDistance(p1, p2) {
   return Math.sqrt(dx*dx + dy*dy);
 }
 
+/* ─── Physical Eraser (deletes and splits strokes within the radius) ─── */
+function eraseAt(worldX, worldY, radius) {
+  const newStrokes = [];
+  for (const s of strokes) {
+    if (s.erase) continue;
+    
+    let currentSegment = [];
+    for (const pt of s.pts) {
+      const dist = Math.hypot(pt.x - worldX, pt.y - worldY);
+      if (dist < radius) {
+        // Point is inside the eraser radius: split the stroke
+        if (currentSegment.length >= 2) {
+          newStrokes.push({ pts: currentSegment, color: s.color, size: s.size, erase: false });
+        }
+        currentSegment = [];
+      } else {
+        currentSegment.push(pt);
+      }
+    }
+    if (currentSegment.length >= 2) {
+      newStrokes.push({ pts: currentSegment, color: s.color, size: s.size, erase: false });
+    }
+  }
+  strokes = newStrokes;
+}
+
 /* ─── Check finger extension in 2D (completely rotation, tilt, and scale invariant) ─── */
 function isFingerStraight(lm, tip, pip, mcp) {
   const d_tip_wrist = Math.hypot(lm[tip].x - lm[0].x, lm[tip].y - lm[0].y);
@@ -566,11 +592,8 @@ function onResults(res) {
 
     /* ─── OPEN PALM → ERASE ─── */
     if (allUp) {
-      if (!curStroke || !curStroke.erase) {
-        curStroke = { pts: [], color: '#000', size: 80, erase: true };
-        strokes.push(curStroke);
-      }
-      curStroke.pts.push({ x: smX - offsetX, y: smY - offsetY });
+      curStroke = null;
+      eraseAt(smX - offsetX, smY - offsetY, 40);
       redrawAll();
       setStatus('erase');
 
